@@ -69,6 +69,7 @@ out/
 
 # VS Code
 .vscode/
+.idea/
 
 # Mac
 .DS_Store
