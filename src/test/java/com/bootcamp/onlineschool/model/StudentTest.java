@@ -1,10 +1,17 @@
 package com.bootcamp.onlineschool.model;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.DisplayName;
+import java.util.HashMap;
+import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * JUnit tests for Student class
@@ -21,7 +28,7 @@ public class StudentTest {
     
     @BeforeEach
     public void setUp() {
-        student = new Student("STU001", "John Doe", "john@school.edu");
+        student = new Student("STU001", "John Doe", "john@school.edu", 20);
     }
     
     @Test
@@ -39,7 +46,10 @@ public class StudentTest {
     public void testEmailValidation() {
         assertTrue(student.isValidEmail());
         
-        Student invalidStudent = new Student("STU002", "Jane Doe", "invalid-email");
+        Student invalidStudent = new Student("STU002", "Jane Doe", "invalid-email", 20);
+        assertFalse(invalidStudent.isValidEmail());
+
+        invalidStudent.setEmail("jane@schowl.edu");
         assertFalse(invalidStudent.isValidEmail());
     }
     
@@ -88,11 +98,127 @@ public class StudentTest {
     @Test
     @DisplayName("Should compare students by ID")
     public void testEqualsAndHashCode() {
-        Student student2 = new Student("STU001", "Different Name", "different@school.edu");
-        Student student3 = new Student("STU002", "John Doe", "john@school.edu");
+        Student student2 = new Student("STU001", "Different Name", "different@school.edu", 20);
+        Student student3 = new Student("STU002", "John Doe", "john@school.edu", 19);
         
         assertEquals(student, student2);
         assertNotEquals(student, student3);
         assertEquals(student.hashCode(), student2.hashCode());
+    }
+
+    @Test
+    @DisplayName("Should validate age correctly")
+    public void testAgeValidation() {
+        assertEquals(20, student.getAge());
+
+        // Valid age
+        student.setAge(25);
+        assertEquals(25, student.getAge());
+
+        // Invalid ages
+        assertThrows(IllegalArgumentException.class, () -> student.setAge(15));
+        assertThrows(IllegalArgumentException.class, () -> student.setAge(101));
+    }
+
+    @Test
+    @DisplayName("Should enroll student in courses and retrieve them")
+    public void testEnrollInCourses() {
+        Course course1 = new Course("CSE101", "Introduction to Computer Science", 3);
+        Course course2 = new Course("CSE102", "Data Structures", 3);
+
+        student.enrollInCourse(course1);
+        student.enrollInCourse(course2);
+
+        assertTrue(student.getEnrolledCourses().contains(course1));
+        assertTrue(student.getEnrolledCourses().contains(course2));
+    }
+
+    @Test
+    @DisplayName("Should drop courses correctly")
+    public void testDropCourses() {
+        Course course1 = new Course("CSE101", "Introduction to Computer Science", 3);
+        Course course2 = new Course("CSE102", "Data Structures", 3);
+
+        student.enrollInCourse(course1);
+        student.enrollInCourse(course2);
+
+        student.dropCourse(course1);
+
+        assertFalse(student.getEnrolledCourses().contains(course1));
+        assertTrue(student.getEnrolledCourses().contains(course2));
+    }
+
+    @Test
+    @DisplayName("Should calculate total credits correctly")
+    public void testTotalCredits() {
+        Course course1 = new Course("CSE101", "Introduction to Computer Science", 3);
+        Course course2 = new Course("CSE102", "Data Structures", 4);
+
+        student.enrollInCourse(course1);
+        student.enrollInCourse(course2);
+
+        assertEquals(7, student.getTotalCredits());
+    }
+
+    @Test
+    @DisplayName("Should not enroll in the same course twice")
+    public void testEnrollInSameCourseTwice() {
+        Course course1 = new Course("CSE101", "Introduction to Computer Science", 3);
+
+        student.enrollInCourse(course1);
+        assertEquals(1, student.getEnrolledCourses().size());
+
+        // Attempt to enroll in the same course again
+        student.enrollInCourse(course1);
+        assertEquals(1, student.getEnrolledCourses().size());
+    }
+
+    @Test
+    @DisplayName("Should handle dropping a course not enrolled in gracefully")
+    public void testDropCourseNotEnrolled() {
+        Course course1 = new Course("CSE101", "Introduction to Computer Science", 3);
+        Course course2 = new Course("CSE102", "Data Structures", 4);
+
+        student.enrollInCourse(course1);
+        // Dropping a course not enrolled in should not throw an exception
+        student.dropCourse(course2);
+
+        assertTrue(student.getEnrolledCourses().contains(course1));
+        assertFalse(student.getEnrolledCourses().contains(course2));
+    }
+
+    @Test
+    @DisplayName("Should calculate GPA correctly based on enrolled courses and grades")
+    public void testCalculateGpa() {
+        Course course1 = new Course("CSE101", "Introduction to Computer Science", 3);
+        Course course2 = new Course("CSE102", "Data Structures", 4);
+
+        student.enrollInCourse(course1);
+        student.enrollInCourse(course2);
+
+        Map<Course, String> grades = new HashMap<>();
+        grades.put(course1, "A");
+        grades.put(course2, "B");
+
+        double calculatedGpa = student.calculateGpa(grades);
+        assertEquals(3.43, calculatedGpa, 0.01); // GPA should be approximately 3.43
+
+        grades. put(course2, "A"); // Change grade for course2 to A
+        calculatedGpa = student.calculateGpa(grades);
+        assertEquals(4.0, calculatedGpa, 0.01); // GPA should now be 4.0
+
+        grades.put(course1, "X"); // Change grade for course1 to X
+        calculatedGpa = student.calculateGpa(grades);
+        assertNotEquals(4.0, calculatedGpa, 0.01); // GPA
+
+        grades.clear(); // No grades provided
+        calculatedGpa = student.calculateGpa(grades);
+        assertEquals(0.0, calculatedGpa, 0.01); // GPA should be 0.0 when no grades are provided
+    }
+
+    @Test
+    @DisplayName("Should return correct role for student")
+    public void testGetRole() {
+        assertEquals("Student", student.getRole());
     }
 }
