@@ -1,13 +1,19 @@
 package com.bootcamp.onlineschool;
 
-import com.bootcamp.onlineschool.model.Student;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.DisplayName;
-
 import java.util.List;
+import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.bootcamp.onlineschool.model.Student;
 
 /**
  * JUnit tests for StudentRegistry class
@@ -24,13 +30,21 @@ public class StudentRegistryTest {
     private Student student1;
     private Student student2;
     private Student student3;
+    private Student student4;
+    private Student student5;
+    private Student student6;
+    private Student student7;
     
     @BeforeEach
     public void setUp() {
         registry = new StudentRegistry();
-        student1 = new Student("STU001", "Alice Johnson", "alice@school.edu", 3.8);
-        student2 = new Student("STU002", "Bob Smith", "bob@school.edu", 3.5);
-        student3 = new Student("STU003", "Charlie Brown", "charlie@school.edu", 3.9);
+        student1 = new Student("STU001", "Alice Johnson", "alice@school.edu", 3.8, 20);
+        student2 = new Student("STU002", "Bob Smith", "bob@school.edu", 3.5, 22);
+        student3 = new Student("STU003", "Charlie Brown", "charlie@school.edu", 3.9, 25);
+        student4 = new Student("STU004", "David Lee", "david.lee@school.edu", 1.5, 22);
+        student5 = new Student("STU005", "Eva Green", "eva.green@school.edu", 0.5, 19);
+        student6 = new Student("STU006", "Frank White", "frank.white@school.edu", 2.5, 17);
+        student7 = new Student("STU007", "Grace Black", "grace.black@school.edu", 2.69, 18);
     }
     
     @Test
@@ -52,7 +66,7 @@ public class StudentRegistryTest {
     @Test
     @DisplayName("Should throw exception when adding student with invalid email")
     public void testAddStudentWithInvalidEmail() {
-        Student invalidStudent = new Student("STU004", "Invalid", "invalid-email");
+        Student invalidStudent = new Student("STU004", "Invalid", "invalid-email", 18);
         assertThrows(IllegalArgumentException.class, () -> registry.addStudent(invalidStudent));
     }
     
@@ -168,5 +182,109 @@ public class StudentRegistryTest {
         
         registry.clear();
         assertEquals(0, registry.getStudentCount());
+    }
+
+    @Test
+    @DisplayName("Should find student by email")
+    public void testFindStudentByEmail() {
+        registry.addStudent(student1);
+        registry.addStudent(student2);
+        
+        Student found = registry.findStudentByEmail("alice@school.edu");
+        assertNotNull(found);
+        assertEquals("STU001", found.getStudentId());
+
+        Student notFound = registry.findStudentByEmail("nonexistent@school.edu");
+        assertNull(notFound);
+    }
+
+    @Test
+    @DisplayName("Should return a list of students with GPA above threshold")
+    public void testFindStudentByGpaRange() {
+        registry.addStudent(student1);
+        registry.addStudent(student2);
+        registry.addStudent(student3);
+
+        List<Student> students = registry.findStudentByGpaRange(3.6, 3.9);
+        assertEquals(2, students.size());
+        assertTrue(students.contains(student1));
+        assertTrue(students.contains(student3));
+    }
+
+    @Test
+    @DisplayName("Should return a list of students with a specific email domain")
+    public void testFindStudentByEmailDomain() {
+        registry.addStudent(student1);
+        registry.addStudent(student2);
+        registry.addStudent(student3);
+
+        List<Student> students = registry.findStudentByEmailDomain("school.edu");
+        assertEquals(3, students.size());
+        assertTrue(students.contains(student1));
+        assertTrue(students.contains(student2));
+        assertTrue(students.contains(student3));
+
+        students = registry.findStudentByEmailDomain("nonexistent.edu");
+        assertEquals(0, students.size());
+    }
+
+    @Test
+    @DisplayName("Should return GPA Distribution")
+    public void testGetGpaDistribution() {
+        registry.addStudent(student1);
+        registry.addStudent(student2);
+        registry.addStudent(student3);
+        registry.addStudent(student4);
+        registry.addStudent(student5);
+        registry.addStudent(student6);
+        registry.addStudent(student7);
+
+        Map<String, Integer> distribution = registry.getGpaDistribution();
+        assertEquals(5, distribution.size());
+        assertEquals(2, distribution.get("A"));
+        assertEquals(1, distribution.get("B"));
+        assertEquals(2, distribution.get("C"));
+        assertEquals(1, distribution.get("D"));
+        assertEquals(1, distribution.get("F"));
+    }
+
+    @Test
+    @DisplayName("Should return top N students by GPA")
+    public void testGetTopNStudentsByGpa() {
+        registry.addStudent(student1);
+        registry.addStudent(student2);
+        registry.addStudent(student3);
+        registry.addStudent(student4);
+        registry.addStudent(student5);
+        registry.addStudent(student6);
+        registry.addStudent(student7);
+
+        List<Student> topStudents = registry.getTopStudents(3);
+        assertEquals(3, topStudents.size());
+        assertEquals("STU003", topStudents.get(0).getStudentId());
+        assertEquals("STU001", topStudents.get(1).getStudentId());
+        assertEquals("STU002", topStudents.get(2).getStudentId());
+    }
+
+    @Test
+    @DisplayName("Should return top students by gpa percentile")
+    public void testGetStudentsByGpaPercentile() {
+        registry.addStudent(student1);
+        registry.addStudent(student2);
+        registry.addStudent(student3);
+        registry.addStudent(student4);
+        registry.addStudent(student5);
+        registry.addStudent(student6);
+        registry.addStudent(student7);
+
+        List<Student> topPercentileStudents = registry.getStudentsByGpaPercentile(90.0);
+        assertEquals(1, topPercentileStudents.size());
+        assertEquals("STU003", topPercentileStudents.get(0).getStudentId());
+
+        topPercentileStudents = registry.getStudentsByGpaPercentile(50.0);
+        assertEquals(4, topPercentileStudents.size());
+
+        topPercentileStudents = registry.getStudentsByGpaPercentile(10.0);
+        assertEquals(7, topPercentileStudents.size());
     }
 }
