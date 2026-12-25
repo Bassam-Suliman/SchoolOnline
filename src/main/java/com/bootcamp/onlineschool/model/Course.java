@@ -1,5 +1,7 @@
 package com.bootcamp.onlineschool.model;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -15,6 +17,8 @@ public class Course {
     private String instructor;
     private int maxStudents;
     private int enrolledStudents;
+    private int maxCapacity;
+    private List<Student> waitlist;
     
     public Course(String courseId, String courseName, int credits, String instructor, int maxStudents) {
         this.courseId = courseId;
@@ -22,7 +26,13 @@ public class Course {
         this.credits = credits;
         this.instructor = instructor;
         this.maxStudents = maxStudents;
+        this.maxCapacity = maxStudents;
         this.enrolledStudents = 0;
+        this.waitlist = new ArrayList<>();
+    }
+
+    public Course(String courseId, String courseName, int credits, String instructor) {
+        this(courseId, courseName, credits, instructor, 30);
     }
     
     public String getCourseId() {
@@ -44,17 +54,43 @@ public class Course {
     public int getMaxStudents() {
         return maxStudents;
     }
+
+    public int getMaxCapacity() {
+        return maxCapacity;
+    }
     
     public int getEnrolledStudents() {
         return enrolledStudents;
     }
     
     public int getAvailableSeats() {
-        return maxStudents - enrolledStudents;
+        return maxCapacity - enrolledStudents;
     }
     
     public boolean isFull() {
-        return enrolledStudents >= maxStudents;
+        return enrolledStudents >= maxCapacity;
+    }
+
+    public boolean addToWaitlist(Student student) {
+        if (!isFull() || student == null || waitlist.contains(student)) {
+            return false;
+        }
+        if (waitlist.size() >= maxCapacity) {
+            return false;
+        }
+        return waitlist.add(student);
+    }
+
+    public List<Student> getWaitlist() {
+        return waitlist;
+    }
+
+    public boolean promoteFromWaitlist() {
+        if (waitlist.isEmpty() || isFull()) {
+            return false;
+        }
+        waitlist.remove(0);
+        return enrollStudent();
     }
     
     public boolean enrollStudent() {
